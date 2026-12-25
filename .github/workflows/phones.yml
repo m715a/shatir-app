@@ -1,11 +1,14 @@
 # Opens both phone apps on test phones and walks through them (Actions → Phone test → Run workflow). Pictures are kept with the run.
 # The student server is replaced by an address that does not answer: no test account is made, and it shows that the apps work without internet.
 name: Phone test
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs: { only: { description: "android, iphone or both", default: both } }
 permissions: { contents: read }
 defaults: { run: { working-directory: app } }
 jobs:
   android:
+    if: inputs.only != 'iphone'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -36,6 +39,7 @@ jobs:
         if: always()
         with: { name: android, path: app/phone-shots }
   iphone:
+    if: inputs.only != 'android'
     runs-on: macos-26
     timeout-minutes: 40
     steps:

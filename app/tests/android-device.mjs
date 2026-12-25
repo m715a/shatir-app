@@ -30,6 +30,10 @@ try {
   await js(`setTimeout(()=>location.href="/learn",50);0`); await W(4000); await js(`setTimeout(()=>location.href="/plan",50);0`); await W(4000); sh("input", "keyevent", "4"); await W(3000);
   need((await js("location.pathname")) === "/learn", "back goes from the plan to the path"); sh("input", "keyevent", "4"); await W(2500); need(!/mCurrentFocus.*iq\.shatir/.test(sh("dumpsys", "window")), "back on the first page leaves the app");
   // closed by the phone, opened again: the student's choices are still there
-  sh("am", "force-stop", APP); open(); await W(7000); shot("again"); need((await js("location.pathname")) !== "/welcome" && (await js("!!localStorage.getItem('haraka-v2')")), "opens again with the saved progress");
+  for (const round of [1, 2]) {
+    sh("am", "force-stop", APP); const from = Date.now(); open(); let at = "", done = false;
+    while (!done && Date.now() - from < 45000) { at = await js(`location.pathname+" "+document.body.innerText.slice(0,80)`); done = at.startsWith("/learn") && at.includes("القسم"); if (!done) await W(400); }
+    console.log(`opening ${round}: ${((Date.now() - from) / 1000).toFixed(1)}s`, at); shot(`again-${round}`); need(done, "opens again on the path with the saved progress");
+  }
   need(!/FATAL EXCEPTION/.test(sh("logcat", "-d")), "no crash in the phone's log"); console.log("all good");
 } catch (e) { console.error("FAILED", e); try { shot("failed"); writeFileSync("phone-shots/android-log.txt", sh("logcat", "-d")); } catch { /* the phone is gone */ } process.exitCode = 1; }
