@@ -1,6 +1,6 @@
 "use client";
 import { hoursAr, gemsAr, lessonsAr } from "@/lib/ar";
-import { Zap, BookCheck, Flame, Timer, Clock, Trophy } from "lucide-react";
+import { Zap, BookCheck, Flame, Timer, Clock, Trophy, Swords } from "lucide-react";
 import Link from "@/lib/nav";
 import { useNow, useToday } from "@/lib/hooks";
 import { Emblem, ProgressBar, GemIcon } from "@/components/ui";
@@ -46,6 +46,10 @@ function Inner() {
         </div>
       </div>
       <MonthlyChallenge />
+      <Link href="/live" className="card mt-4 flex items-center gap-4 p-5 hover:bg-surface">
+        <span className="brick grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent text-white"><Swords size={32} /></span>
+        <span className="flex-1"><span className="display block text-[22px] text-strong">تحدّي الأصدقاء</span><span className="text-muted">سباق أسئلة أو قراءة سوية أونلاين، وتشوفون بعض وين وصلتوا.</span></span>
+      </Link>
       <Link href="/sprint" className="card mt-4 flex items-center gap-4 p-5 hover:bg-surface">
         <span className="brick grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-info-btn text-white"><Timer size={32} /></span>
         <span className="flex-1"><span className="display block text-[22px] text-strong">سباق 60 ثانية</span><span className="text-muted">أسئلة سريعة من اللي درسته. {s.sprintBest ? `رقمك القياسي ${s.sprintBest}.` : "سجّل أول رقم قياسي."}</span></span>

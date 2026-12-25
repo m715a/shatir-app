@@ -4,10 +4,9 @@
 import Link from "@/lib/nav";
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Lock, MoreVertical, Shield, Users, Trophy, Clock } from "lucide-react";
+import { Lock, MoreVertical, Shield, Swords, Users, Trophy, Clock } from "lucide-react";
 import { Avatar } from "@/components/ui";
-import { Sheet } from "@/components/uni";
-import { blockStudent, reportStudent } from "@/lib/reports";
+import { StudentSheet } from "@/components/student-sheet";
 import { useApp, LEAGUES, LEAGUE_COLORS, SEED_RIVALS } from "@/lib/store";
 import { getCourse } from "@/lib/engine";
 import { getLeague, getCohortBoard, type LeagueRow } from "@/lib/cloud";
@@ -111,22 +110,11 @@ function Inner() {
           )}
         </>
       )}
+      <Link href="/live" className="card mx-auto mt-8 flex max-w-md items-center gap-4 p-5 text-start hover:bg-surface">
+        <span className="brick grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent text-white"><Swords size={32} /></span>
+        <span className="flex-1"><span className="display block text-[22px] text-strong">تحدّي الأصدقاء</span><span className="text-muted">سباق أسئلة أو قراءة سوية أونلاين، وتشوفون بعض وين وصلتوا.</span></span>
+      </Link>
     </div>
-  );
-}
-
-/** Report or block another student. */
-function StudentSheet({ r, onClose, onChange }: { r: LeagueRow; onClose: () => void; onChange: () => void }) {
-  const [msg, setMsg] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  const run = async (job: Promise<boolean>, ok: string) => { setBusy(true); const done = await job; setBusy(false); setMsg(done ? ok : "ما ضبطت. تأكد من النت وجرّب مرة ثانية."); if (done) onChange(); };
-  return (
-    <Sheet title={r.name} onClose={onClose}>
-      {msg ? <><p role="status" className="py-4 text-center font-bold text-strong">{msg}</p><button className="btn3d w-full" onClick={onClose}>تمام</button></> : (
-        <div className="space-y-3">
-          {!r.blocked && ["الاسم مسيء", "الصورة مسيئة", "يغش بالنقاط"].map((why) => <button key={why} disabled={busy} className="btn3d secondary w-full" onClick={() => void run(reportStudent(r.id!, why), "وصلنا بلاغك. نراجعه بأقرب وقت.")}>بلّغ: {why}</button>)}
-          <button disabled={busy} className="btn3d danger w-full" onClick={() => void run(blockStudent(r.id!, !r.blocked), r.blocked ? "رفعت الحظر." : "انحظر. ما راح تشوف اسمه ولا صورته بعد.")}>{r.blocked ? "ارفع الحظر" : "احظر هذا الطالب"}</button>
-        </div>)}
-    </Sheet>
   );
 }
 

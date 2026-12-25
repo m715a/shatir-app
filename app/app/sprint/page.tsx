@@ -4,10 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/lib/nav";
 import { AnimatePresence, motion } from "framer-motion";
 import { Timer, X, Flame } from "lucide-react";
-import { asChoice, conceptEx, exercisesFromItem, shuffle, subjectQuestions, activeFile, type Exercise } from "@/lib/engine";
-import { subjectProgress } from "@/lib/planner";
-import { subjectsFor } from "@/lib/subjects";
-import { weaknessOf } from "@/lib/memory";
+import { buildDeck, type Q } from "@/lib/deck";
 import { useApp, useHydrated } from "@/lib/store";
 import { play } from "@/lib/sound";
 import { track } from "@/lib/behavior";
@@ -15,41 +12,7 @@ import { Rosette } from "@/components/glaze";
 import { Confetti } from "@/components/fx";
 import { Splash } from "@/components/shell";
 
-type Q = { id: string; q: string; hint?: string; options: string[]; answer: number; src?: string };
 const SECONDS = 60, PENALTY = 3;
-
-function toQ(e: Exercise): Q | null {
-  if (e.kind === "concept") {
-    const right = e.options[e.answer];
-    const options = shuffle([right, ...shuffle(e.options.filter((o) => o !== right)).slice(0, 2)]);
-    return { id: e.id, q: e.q, options, answer: options.indexOf(right), src: e.src };
-  }
-  const c = asChoice(e); return c && { id: e.id, src: e.src, ...c };
-}
-
-/** Questions from reached units: the open subject plus every subject already started, weak ones first. */
-function buildDeck(): Q[] {
-  const s = useApp.getState();
-  const pool: Exercise[] = [];
-  if (s.profile.role === "university") {
-    const sub = s.subjects.find((x) => x.id === s.activeSubjectId) ?? s.subjects[0];
-    if (sub) {
-      const f = activeFile(sub);
-      pool.push(...subjectQuestions(sub, f ? [f.id] : undefined).filter((q) => q.q.length <= 150 && q.o.every((o) => o.length <= 70)).map(conceptEx)); // short enough to read in a race
-    }
-  } else if (s.profile.stage) {
-    for (const sub of subjectsFor(s.profile.stage, s.profile.branch)) {
-      const p = subjectProgress(s, sub);
-      if (!p.done && sub !== s.profile.subject) continue;
-      const reached = p.path.units.slice(0, (p.unit ? p.path.units.indexOf(p.unit) : p.path.units.length - 1) + 1);
-      const roles = [...new Set(p.path.units.flatMap((u) => u.def.items.map((i) => i.i[0])))];
-      reached.forEach((u) => { pool.push(...u.def.qs.map(conceptEx)); u.def.items.forEach((it) => pool.push(exercisesFromItem(it, roles, "a")[0])); });
-    }
-  }
-  const weak = weaknessOf(s.qmem ?? {}); const seen = new Set<string>();
-  return pool.filter((e) => !seen.has(e.src ?? e.id) && !!seen.add(e.src ?? e.id)).map((e) => ({ e, r: weak(e.src ?? "") + Math.random() }))
-    .sort((a, b) => b.r - a.r).map((x) => toQ(x.e)).filter((q): q is Q => !!q);
-}
 
 export default function SprintPage() {
   return useHydrated() ? <Sprint /> : <Splash line="جهّز أصابعك…" />;

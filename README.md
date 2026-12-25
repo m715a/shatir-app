@@ -100,7 +100,7 @@ npm run dev
 Seven test suites run without any account or key, against an in-memory Postgres where they need a database:
 
 ```bash
-for t in bank learn study notes sync security reports; do node tests/$t.mjs; done
+for t in bank learn study notes sync security reports rewards pay live; do node tests/$t.mjs; done
 ```
 
 ## Where it stands
