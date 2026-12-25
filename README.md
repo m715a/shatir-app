@@ -106,7 +106,7 @@ for t in bank learn study notes sync security reports; do node tests/$t.mjs; don
 ## Where it stands
 
 - The website is live. Reporting, blocking and the AI permission screen are finished in this code but not yet switched on there.
-- The Android package builds and is signed, but has not been tested on a real phone. The iPhone project is ready and has not been built yet.
+- Both phone apps build, and an automated walk-through passes on an Android 16 emulator and an iPhone simulator, without internet. They have not been tried on real phones or published yet.
 - The curriculum content is a draft. Teachers still need to review it against the current ministry books.
 
 ## Credits
