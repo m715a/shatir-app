@@ -105,7 +105,7 @@ for t in bank learn study notes sync security reports; do node tests/$t.mjs; don
 
 ## Where it stands
 
-- The website is live, with everything described here. Signing in with Google or Apple is written and tested against a stand-in server, but not switched on yet.
+- The website is live, with everything described here. Signing in with Google works on the website; signing in with Apple is written but not switched on yet.
 - Both phone apps build, and an automated walk-through passes on an Android 16 emulator and an iPhone simulator, without internet. They have not been tried on real phones or published yet.
 - The curriculum content is a draft. Teachers still need to review it against the current ministry books.
 
