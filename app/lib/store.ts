@@ -144,7 +144,7 @@ type State = {
   lastUpsellDay: string;
   subjects: Subject[]; activeSubjectId: string | null;
   /** cloud session info (filled by lib/cloud.ts) */
-  cloud: { ready: boolean; online: boolean; anonymous: boolean; email: string; majorId: string | null; error: string | null };
+  cloud: { ready: boolean; online: boolean; anonymous: boolean; email: string; majorId: string | null; error: string | null; noPassword?: boolean };
   contentVersion: number;
   setProfile: (p: Partial<Profile>) => void;
   setPlan: (p: Partial<Plan>) => void;

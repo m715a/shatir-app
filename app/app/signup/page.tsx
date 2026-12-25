@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { ForgotForm } from "@/components/password";
+import { SocialSignIn } from "@/components/social";
 import { useApp, useHydrated } from "@/lib/store";
 import { signUpCloud, signInCloud, uploadAvatar } from "@/lib/cloud";
 
@@ -59,6 +60,7 @@ export default function Signup() {
       }}>
         <div className="mb-2 flex justify-center"><Logo /></div>
         <h1 className="mb-2 text-center text-[26px] font-extrabold text-strong">{login ? "تسجيل الدخول" : "أنشئ ملفك"}</h1>
+        <SocialSignIn onError={(text) => setMsg(text ? { text } : null)} onDone={() => router.push(useApp.getState().onboarded ? "/learn" : "/welcome")} />
         {!login && (
           <>
             <div className="card p-4"><AvatarPicker value={avatar} onChange={setAvatar} name={name} /></div>

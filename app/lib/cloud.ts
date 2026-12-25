@@ -188,6 +188,7 @@ export function bootCloud(): Promise<void> | null {
       }
       await loadUniSubjects();
       if (st) applyServerState(st);
+      noteSignIn((await sb.auth.getSession()).data.session?.user.app_metadata);
       bridge.send = (op) => void handle(op);
       setCloud({ ready: true, online: true });
       void loadSignals();
@@ -357,6 +358,21 @@ export async function signInCloud(email: string, password: string): Promise<stri
   useApp.setState({ onboarded: true });
   return null;
 }
+
+/** After Google or Apple (lib/social.ts): the guest became an account, or this device is now in another account. */
+export async function adoptSession() {
+  const { data: { user } } = await supabase().auth.getUser(); if (!user) throw new Error("no session");
+  useApp.setState((s) => ({ subjects: s.subjects.filter((x) => !x.synced), activeSubjectId: null })); // as in signInCloud: the account's own subjects are loaded next
+  await loadUniSubjects();
+  const wasOnboarded = useApp.getState().onboarded; let st = await refresh();
+  if (!st.profile.onboarded && wasOnboarded) { await saveProfileNow(); st = await refresh(); } // a new account takes the choices made on this device
+  noteSignIn(user.app_metadata);
+  const name = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim().slice(0, 40), s = useApp.getState();
+  if (!st.profile.display_name && name) s.createAccount({ name, email: user.email ?? "", avatar: s.profile.avatar }); // their Google photo is not taken: a student chooses what others see
+  s.markSignupPromptSeen();
+}
+/** Somebody who only uses Google or Apple has no password here to change. */
+const noteSignIn = (m?: { providers?: unknown }) => { const l = Array.isArray(m?.providers) ? m.providers : []; setCloud({ noPassword: l.length > 0 && !l.includes("email") && l.some((x) => x === "google" || x === "apple") }); };
 
 export async function signOutCloud() {
   await supabase().auth.signOut({ scope: "local" }); // this app only: the dashboard session stays

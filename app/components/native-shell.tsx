@@ -11,6 +11,14 @@ export default function NativeShell() {
   const dark = useApp((s) => s.settings?.dark ?? false);
   useEffect(() => { void import("@capacitor/core").then(({ SystemBars, SystemBarsStyle: S }) => SystemBars.setStyle({ style: dark ? S.Dark : S.Light })); }, [dark]); // Light: dark signs on a light page
   useEffect(() => { void import("@capacitor/splash-screen").then(({ SplashScreen }) => SplashScreen.hide()); }, []);
+  useEffect(() => { // back from Google or Apple in the phone's browser (lib/social.ts)
+    let off = () => {}, gone = false;
+    void Promise.all([import("@capacitor/app"), import("@/lib/social")]).then(async ([{ App }, { returnedToApp }]) => {
+      const h = await App.addListener("appUrlOpen", ({ url }) => { if (!returnedToApp(url)) return; void import("@capacitor/browser").then(({ Browser }) => Browser.close()).catch(() => {}); router.push("/signup?mode=login"); });
+      off = () => void h.remove(); if (gone) off();
+    });
+    return () => { gone = true; off(); };
+  }, [router]);
   useEffect(() => {
     let off = () => {}, gone = false;
     void import("@capacitor/app").then(async ({ App }) => {

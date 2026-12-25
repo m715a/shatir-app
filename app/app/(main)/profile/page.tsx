@@ -114,7 +114,7 @@ function Inner() {
         {s.profile.role === "school" && <Link href="/welcome?change=1" className="block p-4 font-bold text-info">تغيير الصف أو الفرع</Link>}
         {s.profile.role === "school" && <p className="p-4 text-[13px] text-muted">موادّك: {Object.keys(s.stats).filter((k) => k.includes("_")).map((k) => metaOf(k.split("_").slice(1).join("_")).title).filter(Boolean).join("، ") || "ابدأ أول درس"}</p>}
         {s.cloud.online && s.hasAccount && <p className="p-4 text-[13px] text-muted">مسجّل بـ <span dir="ltr">{s.cloud.email}</span></p>}
-        {s.cloud.online && s.hasAccount && s.cloud.email && <button onClick={() => setPwOpen(true)} className="block w-full p-4 text-start font-bold text-strong">تغيير كلمة المرور</button>}
+        {s.cloud.online && s.hasAccount && s.cloud.email && !s.cloud.noPassword && <button onClick={() => setPwOpen(true)} className="block w-full p-4 text-start font-bold text-strong">تغيير كلمة المرور</button>}
         {s.cloud.online && s.hasAccount && <button onClick={() => void signOutCloud()} className="block w-full p-4 text-start font-bold text-info">تسجيل الخروج</button>}
         {s.cloud.online
           ? <button onClick={() => { if (confirm("راح ينحذف حسابك وكل تقدّمك وملفاتك نهائيًا من الخادم، وما يرجع. متأكد؟")) void deleteAccountCloud(); }} className="block w-full p-4 text-start font-bold text-danger">حذف حسابي نهائيًا</button>

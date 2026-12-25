@@ -1,0 +1,14 @@
+# The website needs none of this. The signing key must never leave the computer.
+/android
+/ios
+/release
+/store
+/tests
+/phone-shots
+/.next
+/.next-app
+/node_modules
+.env*
+*.jks
+key.properties
+native.env
