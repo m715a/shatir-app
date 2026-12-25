@@ -4,18 +4,18 @@ import Link, { useRouter } from "@/lib/nav";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, Crown, CreditCard, Bell, Unlock } from "lucide-react";
-import { useApp, useHydrated, PLANS, tierOf, TRIAL_DAYS, FREE_UNITS_PER_SUBJECT, type PlanId } from "@/lib/store";
+import { useApp, useHydrated, PLANS, tierOf, TRIAL_DAYS, FREE_UNITS_PER_SUBJECT, SUB_GEMS, type PlanId } from "@/lib/store";
 import { daysAr, unitsAr } from "@/lib/ar";
 import { track } from "@/lib/behavior";
-import { APP_NAME, FREE_FOR_ALL } from "@/lib/brand";
+import { APP_NAME, FREE_FOR_ALL, PLANS_ON } from "@/lib/brand";
 import { useIsLocalhost } from "@/lib/hooks";
 import { Confetti } from "@/components/fx";
 import { Rosette } from "@/components/glaze";
 import { play } from "@/lib/sound";
 
-const FREE = [`أول ${unitsAr(FREE_UNITS_PER_SUBJECT)} من كل مادة، ووحدتين من مكانك بعد اختبار المستوى`, "الجلسات الهادية بدون قلوب", "خطة المعدل وامتحان اليوم", "رفع المحاضرات وتحويلها لدروس", "3 شروحات بالذكاء الاصطناعي باليوم"];
-const PAID = ["كل الوحدات بكل المواد", "قلوب ما تخلص", "تمرين خاص على أخطائك", "المستوى الأسطوري وإصلاح الشعلة بدون جواهر", "شروحات ومحاضرات أكثر بالذكاء الاصطناعي"];
-const MAX = ["كلشي بـ Super", "امتحانات جامعية موقّتة", "أعلى حد للذكاء الاصطناعي: 150 شرح باليوم"];
+const FREE = [FREE_FOR_ALL ? "كل الوحدات والامتحانات بكل المواد" : `أول ${unitsAr(FREE_UNITS_PER_SUBJECT)} من كل مادة، ووحدتين من مكانك بعد اختبار المستوى`, "الجلسات الهادية بدون قلوب", "خطة المعدل وامتحان اليوم", "رفع المحاضرات وتحويلها لدروس", "3 شروحات بالذكاء الاصطناعي باليوم"];
+const PAID = [...(FREE_FOR_ALL ? [] : ["كل الوحدات بكل المواد", "تمرين خاص على أخطائك"]), "قلوب ما تخلص", `${SUB_GEMS.super} جوهرة هدية كل شهر`, "جواهر المهام والدروس ×2", "المستوى الأسطوري وإصلاح الشعلة بدون جواهر", "400 ملف بحسابك بدل 200", "15 شرح بالذكاء الاصطناعي باليوم، وقراءة محاضرات 4 مرات أكثر"];
+const MAX = ["كلشي بـ Super", ...(FREE_FOR_ALL ? [] : ["امتحانات جامعية موقّتة"]), `${SUB_GEMS.max} جوهرة هدية كل شهر`, "جواهر المهام والدروس ×3", "800 ملف بحسابك", "أعلى حد للذكاء الاصطناعي: 150 شرح باليوم"];
 const span = (id: PlanId) => (PLANS[id].months === 2 ? "كل شهرين" : "بالشهر");
 
 export default function SuperPage() {
@@ -26,8 +26,8 @@ export default function SuperPage() {
   const [pay, setPay] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const isDev = useIsLocalhost();
-  useEffect(() => { if (FREE_FOR_ALL) router.replace("/learn"); }, [router]); // nothing is sold: old links lead back to the lessons
-  if (!hydrated || FREE_FOR_ALL) return null;
+  useEffect(() => { if (!PLANS_ON) router.replace("/learn"); }, [router]); // the phone apps sell nothing
+  if (!hydrated || !PLANS_ON) return null;
   const tier = tierOf(s.sub), chosen = PLANS[plan], isMax = chosen.tier === "max", trial = tier === "free" && !s.sub?.trialUsed;
   const close = () => (window.history.length > 1 ? router.back() : router.push("/learn"));
   const go = () => { track("pay_click", { plan, trial: String(trial) }); setPay(true); };
@@ -65,7 +65,7 @@ export default function SuperPage() {
             </div>
             <ul key={String(isMax)} className="mt-5 space-y-3">{(isMax ? MAX : PAID).map((t, i) => <motion.li key={t} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex gap-3 font-bold leading-snug"><Check size={20} strokeWidth={3} className="mt-0.5 shrink-0 text-[#3b8f1c]" />{t}</motion.li>)}</ul>
             <button className="btn3d gold mt-6 w-full !min-h-[56px] !text-[17px]" onClick={go}>{trial ? `جرّب ${daysAr(TRIAL_DAYS)} مجانًا` : `اشترك بـ $${chosen.price}`}</button>
-            <p className="mt-3 text-center text-[14px] leading-relaxed text-[#5d6580]">{trial ? `بعد ${daysAr(TRIAL_DAYS)}: $${chosen.price} ${span(plan)}، ويتجدد تلقائيًا لحد ما تلغي.` : `يتجدد تلقائيًا ${span(plan)} لحد ما تلغي.`}</p>
+            <p className="mt-3 text-center text-[14px] leading-relaxed text-[#5d6580]">{trial ? `بعد ${daysAr(TRIAL_DAYS)}: $${chosen.price} ${span(plan)}، ويتجدد تلقائيًا لحد ما تلغي. هدية الجواهر تنزل من أول دفعة.` : `يتجدد تلقائيًا ${span(plan)} لحد ما تلغي.`}</p>
           </section>
         </div>
 

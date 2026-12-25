@@ -20,6 +20,12 @@ export const UNLIMITED_COST = 450;   // 1 hour of unlimited hearts
 export const XP_BOOST_COST = 100;    // 15 minutes of double XP
 export const QUEST_GEMS = 10;
 export const PERFECT_GEMS = 5;
+// Rewards. The server decides (migration 12); these copies are for showing them at once.
+export const PLAY_GEMS: [lessons: number, gems: number][] = [[3, 10], [6, 20], [10, 30]]; // lessons finished in one day → gems
+export const GEM_TIMES: Record<Tier, number> = { free: 1, super: 2, max: 3 };             // gems from quests and lessons
+export const SUB_GEMS: Record<Tier, number> = { free: 0, super: 1000, max: 2500 };         // a gift every month of the plan
+export const ROOM_COST = 400, ROOM_ADD = 50, ROOM_MAX = 4;                                 // files kept in the account, for good
+export const STUDY_COST = 150, STUDY_ADD = 10, STUDY_MAX = 2;                              // lecture parts the AI reads today
 export const LEAGUES = ["البرونزي", "الفضي", "الذهبي", "الفيروزي", "الياقوتي", "الزمردي", "الجمشتي", "اللؤلؤي", "السبجي", "الماسي"];
 export const LEAGUE_COLORS = ["#cd7f32", "#a9b4c2", "#ffb020", "#22a7e8", "#e5484d", "#15a36b", "#9b59d0", "#e6d5c3", "#3a3a4a", "#5fd4f4"];
 export const REPAIR_COST = 350;      // bring back a lost streak within 2 days
@@ -30,9 +36,9 @@ export const MONTHLY_GEMS = 100;
 export type Tier = "free" | "super" | "max";
 export type PlanId = "super_1m" | "max_1m" | "max_2m";
 export const PLANS: Record<PlanId, { tier: Tier; months: number; price: number; was?: number; label: string }> = {
-  super_1m: { tier: "super", months: 1, price: 10, label: "Super — شهر" },
-  max_1m: { tier: "max", months: 1, price: 20, label: "Max — شهر" },
-  max_2m: { tier: "max", months: 2, price: 30, was: 40, label: "Max — شهرين" },
+  super_1m: { tier: "super", months: 1, price: 5, label: "Super — شهر" },
+  max_1m: { tier: "max", months: 1, price: 10, label: "Max — شهر" },
+  max_2m: { tier: "max", months: 2, price: 15, was: 20, label: "Max — شهرين" },
 };
 /** Units a free student does not have. Free: the first two of every subject, and two from where the level test placed them. */
 export function unitPaid(u: { key: string; globalIndex: number }, s: Pick<State, "sub" | "placement">) {
@@ -111,7 +117,7 @@ export type Plan = {
 export type LessonResult = { xp: number; accuracy: number; seconds: number; bestCombo: number; answered: number; correct: number; practice?: boolean };
 export type RewardSummary = {
   xp: number; boosted: boolean; streakBefore: number; streakAfter: number; firstOfDay: boolean;
-  questsCompletedNow: string[]; gemsEarned: number; perfectGems: number; heartEarned: boolean;
+  questsCompletedNow: string[]; gemsEarned: number; perfectGems: number; playGems: number; heartEarned: boolean;
   streakMilestoneGems: number; leaderboardUnlocked: boolean; happyHour: boolean; monthlyDone: boolean;
 };
 
@@ -139,6 +145,7 @@ type State = {
   memory: Record<string, UnitMemory>;
   qmem: Record<string, { r: number; w: number; at: number }>;
   sprintBest: number;
+  roomPacks: number; studyPacks: { day: string; n: number };   // upload room bought with gems
   cards: Record<string, { box: number; due: number }>;   // flashcards: box 0–5 and when to see the card again
   sub: Sub;
   lastUpsellDay: string;
@@ -157,6 +164,8 @@ type State = {
   buyFreeze: () => boolean;
   buyUnlimited: () => boolean;
   buyXpBoost: () => boolean;
+  buyRoom: () => boolean;
+  buyStudy: () => boolean;
   completeLesson: (courseKey: string, subjectId: string | null, nodeId: string, r: LessonResult) => RewardSummary;
   openChest: (nodeId: string, subjectId?: string | null) => number;
   createAccount: (p: { name: string; email: string; avatar: string }) => void;
@@ -210,7 +219,7 @@ const initial = () => ({
   monthly: { month: "", quests: 0, done: false, badges: [] as string[] },
   legendary: {} as Record<string, boolean>,
   mistakeBank: [] as unknown[],
-  memory: {} as State["memory"], qmem: {} as State["qmem"], sprintBest: 0, cards: {} as State["cards"],
+  memory: {} as State["memory"], qmem: {} as State["qmem"], sprintBest: 0, roomPacks: 0, studyPacks: { day: "", n: 0 }, cards: {} as State["cards"],
   sub: { tier: "free", until: 0, plan: null, trialUsed: false, demo: false } as Sub,
   lastUpsellDay: "",
   subjects: [] as Subject[], activeSubjectId: null as string | null,
@@ -286,6 +295,20 @@ export const useApp = create<State>()(
         bridge.send?.({ type: "buy", item: "xp_boost" });
         return true;
       },
+      buyRoom: () => {
+        const s = get();
+        if (!s.cloud.online || s.gems < ROOM_COST || s.roomPacks >= ROOM_MAX) return false; // the room is on the server
+        set({ gems: s.gems - ROOM_COST, roomPacks: s.roomPacks + 1 });
+        bridge.send?.({ type: "buy", item: "room" });
+        return true;
+      },
+      buyStudy: () => {
+        const s = get(), day = baghdadDay(), n = s.studyPacks.day === day ? s.studyPacks.n : 0;
+        if (!s.cloud.online || s.gems < STUDY_COST || n >= STUDY_MAX) return false;
+        set({ gems: s.gems - STUDY_COST, studyPacks: { day, n: n + 1 } });
+        bridge.send?.({ type: "buy", item: "study" });
+        return true;
+      },
       completeLesson: (courseKey, subjectId, nodeId, r) => {
         const s = get();
         const now = Date.now();
@@ -324,13 +347,15 @@ export const useApp = create<State>()(
         weekXp += xp;
 
         const perfect = r.accuracy === 100 && !r.practice;
-        const perfectGems = perfect ? PERFECT_GEMS : 0;
+        const times = GEM_TIMES[tierOf(s.sub)];
+        const perfectGems = perfect ? PERFECT_GEMS * times : 0;
+        const playGems = (PLAY_GEMS.find(([n]) => n === today.lessons)?.[1] ?? 0) * times;
         const month = day.slice(0, 7);
         const mPrev = s.monthly?.month === month ? s.monthly : { month, quests: 0, done: false, badges: s.monthly?.badges ?? [] };
         const mQuests = mPrev.quests + newly.length;
         const monthlyDone = !mPrev.done && mQuests >= MONTHLY_TARGET;
         set({ monthly: { month, quests: mQuests, done: mPrev.done || monthlyDone, badges: monthlyDone ? [...mPrev.badges, month] : mPrev.badges } });
-        const gemsEarned = newly.length * QUEST_GEMS + (monthlyDone ? MONTHLY_GEMS : 0);
+        const gemsEarned = (newly.length * QUEST_GEMS + (monthlyDone ? MONTHLY_GEMS : 0)) * times;
         const heartEarned = !!r.practice && s.hearts < MAX_HEARTS;
         const lessonsDone = s.lessonsDone + 1;
         const st = s.stats[courseKey] ?? { answered: 0, correct: 0, lessons: 0 };
@@ -339,14 +364,14 @@ export const useApp = create<State>()(
         else set({ progress: { ...s.progress, [nodeId]: (s.progress[nodeId] ?? 0) + 1 } });
 
         set({
-          xp: s.xp + xp, gems: s.gems + gemsEarned + perfectGems + milestone, today, streak, freezes, lastActiveDay: day,
+          xp: s.xp + xp, gems: s.gems + gemsEarned + perfectGems + playGems + milestone, today, streak, freezes, lastActiveDay: day,
           longestStreak: Math.max(s.longestStreak, streak),
           activeDays: [...new Set([...s.activeDays, day])].slice(-90), weekXp, weekStart: ws, tier, leagueNote, lessonsDone,
           perfectLessons: s.perfectLessons + (perfect ? 1 : 0),
           hearts: heartEarned ? s.hearts + 1 : s.hearts,
           stats: { ...s.stats, [courseKey]: { answered: st.answered + r.answered, correct: st.correct + r.correct, lessons: st.lessons + 1 } },
         });
-        return { xp, boosted, streakBefore: s.streak, streakAfter: streak, firstOfDay, questsCompletedNow: newly, gemsEarned, perfectGems, heartEarned, streakMilestoneGems: milestone, leaderboardUnlocked: s.lessonsDone < 3 && lessonsDone >= 3, happyHour, monthlyDone };
+        return { xp, boosted, streakBefore: s.streak, streakAfter: streak, firstOfDay, questsCompletedNow: newly, gemsEarned, perfectGems, playGems, heartEarned, streakMilestoneGems: milestone, leaderboardUnlocked: s.lessonsDone < 3 && lessonsDone >= 3, happyHour, monthlyDone };
       },
       openChest: (nodeId, subjectId) => {
         const s = get();
@@ -401,7 +426,7 @@ export const useApp = create<State>()(
       subscribeDemo: (plan) => {
         const p = PLANS[plan]; const s = get();
         const base = Math.max(Date.now(), tierOf(s.sub) === p.tier ? s.sub.until : 0);
-        set({ sub: { tier: p.tier, until: base + p.months * 30 * 86400000, plan, trialUsed: s.sub?.trialUsed ?? false, demo: true }, hearts: MAX_HEARTS });
+        set({ sub: { tier: p.tier, until: base + p.months * 30 * 86400000, plan, trialUsed: s.sub?.trialUsed ?? false, demo: true }, hearts: MAX_HEARTS, gems: s.gems + SUB_GEMS[p.tier] });
       },
       cancelSub: () => { set((s) => ({ sub: { ...s.sub, plan: null } })) /* works until its last day */; bridge.send?.({ type: "cancelSub" }); },
       markUpsell: () => set({ lastUpsellDay: baghdadDay() }),

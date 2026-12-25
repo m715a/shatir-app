@@ -4,9 +4,11 @@
 export const APP_NAME = "شاطر";
 export const APP_NAME_LATIN = "Shatir";
 export const APP_MARK = "ش";           // the letter inside the logo square
-/** Everything in the app is open to everyone and nothing is sold: no locked units, no plans, no upgrade buttons.
- *  Hearts and gems stay, they are the game. Set to false to bring the Super / Max plans back. */
+/** Every lesson, exam and review is open to everyone. The plans add comfort (hearts, gems, room), they never unlock lessons.
+ *  Set to false to lock units behind Super / Max again (the server needs migration 8 undone too). */
 export const FREE_FOR_ALL: boolean = true;
+/** Show the Super / Max plans. Website only: Google Play and the App Store refuse apps that offer a digital plan outside their own payment. */
+export const PLANS_ON: boolean = process.env.NEXT_PUBLIC_NATIVE !== "1";
 /** Where students write for help (NEXT_PUBLIC_SUPPORT_EMAIL). Empty: «المساعدة» opens the help part of /about. */
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 export const APP_TAGLINE = "ذاكر كل موادك كأنك تلعب";

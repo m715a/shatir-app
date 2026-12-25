@@ -22,7 +22,7 @@ const setCloud = (p: Partial<ReturnType<typeof useApp.getState>["cloud"]>) => us
 // ───────────── server state → local store ─────────────
 type ServerState = {
   profile: Record<string, unknown> & { display_name: string; avatar: string; role: string | null; stage: string | null; branch: string | null; subject: string; daily_goal: number; streak_goal: number | null; onboarding: Record<string, string>; settings: Record<string, boolean>; plan: Record<string, unknown>; onboarded: boolean; is_admin: boolean; banned: boolean; major_id: string | null; major_name: string | null; is_anonymous: boolean; email: string | null };
-  wallet: { xp: number; gems: number; hearts: number; hearts_at: string | null; unlimited_until: string | null; xp_boost_until: string | null; streak: number; longest_streak: number; last_active_day: string | null; freezes: number; lost_streak: { value: number; day: string } | null; lessons_done: number; perfect_lessons: number; today: { day?: string; xp?: number; lessons?: number; best_combo?: number; claimed?: string[] }; monthly: { month?: string; quests?: number; done?: boolean; badges?: string[] }; legendary: string[]; league_tier: number; league_note: string | null };
+  wallet: { room_packs?: number; study_day?: string | null; study_packs?: number; xp: number; gems: number; hearts: number; hearts_at: string | null; unlimited_until: string | null; xp_boost_until: string | null; streak: number; longest_streak: number; last_active_day: string | null; freezes: number; lost_streak: { value: number; day: string } | null; lessons_done: number; perfect_lessons: number; today: { day?: string; xp?: number; lessons?: number; best_combo?: number; claimed?: string[] }; monthly: { month?: string; quests?: number; done?: boolean; badges?: string[] }; legendary: string[]; league_tier: number; league_note: string | null };
   sub: { tier: string; until: string | null; plan: string | null; trial_used: boolean; effective: "free" | "super" | "max" };
   progress: Record<string, number>;
   week_xp: number;
@@ -51,7 +51,7 @@ export function applyServerState(st: ServerState) {
   useApp.setState({
     xp: w.xp, gems: w.gems, hearts: w.hearts, heartsAt: ms(w.hearts_at), unlimitedUntil: ms(w.unlimited_until), xpBoostUntil: ms(w.xp_boost_until),
     streak: w.streak, longestStreak: w.longest_streak, lastActiveDay: w.last_active_day, freezes: w.freezes, lostStreak: w.lost_streak,
-    lessonsDone: w.lessons_done, perfectLessons: w.perfect_lessons,
+    lessonsDone: w.lessons_done, perfectLessons: w.perfect_lessons, roomPacks: w.room_packs ?? 0, studyPacks: { day: w.study_day ?? "", n: w.study_packs ?? 0 },
     today: { day: w.today.day ?? "", xp: w.today.xp ?? 0, lessons: w.today.lessons ?? 0, bestCombo: w.today.best_combo ?? 0, claimed: w.today.claimed ?? [] },
     monthly: { month: w.monthly.month ?? "", quests: w.monthly.quests ?? 0, done: !!w.monthly.done, badges: w.monthly.badges ?? [] },
     legendary: Object.fromEntries((w.legendary ?? []).map((k) => [k.replace(/^legend-/, ""), true])),

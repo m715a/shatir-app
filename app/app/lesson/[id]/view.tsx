@@ -1,5 +1,5 @@
 "use client";
-import { gemsAr } from "@/lib/ar";
+import { gemsAr, lessonsAr } from "@/lib/ar";
 import { daysAr } from "@/lib/ar";
 import Link, { useRouteId, useRouter } from "@/lib/nav";
 
@@ -336,6 +336,7 @@ function RewardFrame({ screen, result, xp, summary, exercises, exam, subject, on
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-[15px] font-bold">
           {summary.boosted && <span className="flex items-center gap-1 rounded-xl bg-gold-soft px-3 py-1.5 text-gold"><Rocket size={16} />مضاعف XP فعّال ×2</span>}
           {summary.perfectGems > 0 && <span className="flex items-center gap-1 rounded-xl bg-info-soft px-3 py-1.5 text-info"><GemIcon size={16} />+{summary.perfectGems} لدرس بلا أخطاء</span>}
+          {summary.playGems > 0 && <span className="flex items-center gap-1 rounded-xl bg-info-soft px-3 py-1.5 text-info"><GemIcon size={16} />+{summary.playGems} لأنك كمّلت {lessonsAr(s.today.lessons)} اليوم</span>}
           {summary.streakMilestoneGems > 0 && <span className="flex items-center gap-1 rounded-xl bg-gold-soft px-3 py-1.5 text-gold"><StreakIcon size={16} />+{gemsAr(summary.streakMilestoneGems)} لإنجاز الشعلة</span>}
           {summary.heartEarned && <span className="flex items-center gap-1 rounded-xl bg-danger-soft px-3 py-1.5 text-danger"><HeartIcon size={16} />كسبت قلبًا من التمرين</span>}
         </div>

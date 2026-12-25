@@ -1,20 +1,22 @@
 "use client";
-import { hoursAr, gemsAr } from "@/lib/ar";
-import { Zap, BookCheck, Flame, Timer, Clock } from "lucide-react";
+import { hoursAr, gemsAr, lessonsAr } from "@/lib/ar";
+import { Zap, BookCheck, Flame, Timer, Clock, Trophy } from "lucide-react";
 import Link from "@/lib/nav";
 import { useNow, useToday } from "@/lib/hooks";
 import { Emblem, ProgressBar, GemIcon } from "@/components/ui";
-import { useApp, questList, QUEST_GEMS, MONTHLY_TARGET, MONTHLY_GEMS } from "@/lib/store";
+import { useApp, questList, tierOf, GEM_TIMES, PLAY_GEMS, QUEST_GEMS, MONTHLY_TARGET, MONTHLY_GEMS } from "@/lib/store";
 
 export default function Quests() { return <Inner />; }
 
 function Inner() {
   const s = useApp();
+  const times = GEM_TIMES[tierOf(s.sub)];
   const now = useNow();
   const today = useToday();
   const hoursLeft = now ? (() => { const ms = now + 3 * 3600e3; const end = Math.ceil(ms / 86400e3) * 86400e3; return Math.ceil((end - ms) / 3600e3); })() : null;
   const t = s.today.day === today ? s.today : { xp: 0, lessons: 0, bestCombo: 0 };
   const vals: Record<string, number> = { xp: t.xp, lessons: t.lessons, combo: t.bestCombo };
+  const play = PLAY_GEMS.find(([n]) => t.lessons < n) ?? PLAY_GEMS[PLAY_GEMS.length - 1]; // the next prize for playing more
   const icons: Record<string, React.ReactNode> = { xp: <Zap size={34} className="text-gold-btn" fill="currentColor" />, lessons: <BookCheck size={34} className="text-success-btn" />, combo: <Flame size={34} className="text-streak" fill="currentColor" /> };
   return (
     <div className="py-6">
@@ -31,9 +33,17 @@ function Inner() {
               <p className="mb-2 font-extrabold text-strong">{q.title}</p>
               <div className="relative"><ProgressBar value={Math.min(1, vals[q.key] / q.target)} combo={5} /><span dir="ltr" className="absolute inset-0 grid place-items-center text-[12px] font-bold text-gold">{Math.min(vals[q.key], q.target)} / {q.target}</span></div>
             </div>
-            <span className="flex items-center gap-1 font-bold text-gem"><GemIcon size={18} />{QUEST_GEMS}</span>
+            <span className="flex items-center gap-1 font-bold text-gem"><GemIcon size={18} />{QUEST_GEMS * times}</span>
           </div>
         ))}
+        <div className="flex items-center gap-4 p-5">
+          <Trophy size={34} className="text-gold-btn" />
+          <div className="flex-1">
+            <p className="mb-2 font-extrabold text-strong">العب أكثر: كمّل {lessonsAr(play[0])} اليوم</p>
+            <div className="relative"><ProgressBar value={Math.min(1, t.lessons / play[0])} combo={5} /><span dir="ltr" className="absolute inset-0 grid place-items-center text-[12px] font-bold text-gold">{Math.min(t.lessons, play[0])} / {play[0]}</span></div>
+          </div>
+          <span className="flex items-center gap-1 font-bold text-gem"><GemIcon size={18} />{play[1] * times}</span>
+        </div>
       </div>
       <MonthlyChallenge />
       <Link href="/sprint" className="card mt-4 flex items-center gap-4 p-5 hover:bg-surface">
@@ -59,7 +69,7 @@ function MonthlyChallenge() {
         <div className="flex-1">
           <p className="mb-2 font-extrabold text-strong">أنجز {MONTHLY_TARGET} مهمة يومية هذا الشهر</p>
           <div className="relative"><ProgressBar value={Math.min(1, m.quests / MONTHLY_TARGET)} combo={5} /><span dir="ltr" className="absolute inset-0 grid place-items-center text-[12px] font-bold text-gold">{Math.min(m.quests, MONTHLY_TARGET)} / {MONTHLY_TARGET}</span></div>
-          <p className="mt-2 text-[13px] text-muted">{m.done ? "حصلت على شارة هذا الشهر!" : `الجائزة: شارة الشهر + ${gemsAr(MONTHLY_GEMS)}`}</p>
+          <p className="mt-2 text-[13px] text-muted">{m.done ? "حصلت على شارة هذا الشهر!" : `الجائزة: شارة الشهر + ${gemsAr(MONTHLY_GEMS * GEM_TIMES[tierOf(s.sub)])}`}</p>
         </div>
       </div>
       {m.badges.length > 0 && <p className="mt-3 text-muted">شاراتك: {m.badges.map((b) => MONTHS[Number(b.slice(5, 7)) - 1] + " " + b.slice(0, 4)).join("، ")}</p>}

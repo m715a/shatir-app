@@ -28,7 +28,7 @@ An Iraqi student's grade in the national exams decides what they can study next.
 - **A plan for the grade you want.** Pick a target average and get a daily schedule.
 - **Review at the right time.** Each unit has its own forgetting curve, so it comes back when you are about to lose it.
 - **Calm sessions.** No hearts and no pressure, for bad days.
-- **Free.** No ads and no purchases.
+- **Every lesson is free**, with no ads. An optional plan on the website adds comfort (hearts, gems, storage) and never unlocks lessons; payment is not open yet.
 
 ## How Claude is used
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Zap, Trophy, BookCheck, Pencil, Award } from "lucide-react";
 import { Avatar, StreakIcon } from "@/components/ui";
 import { AvatarPicker } from "@/components/avatar-picker";
-import { FREE_FOR_ALL } from "@/lib/brand";
+import { PLANS_ON } from "@/lib/brand";
 import { AiSwitch, ReminderSwitch } from "@/components/native-settings";
 import { useApp, LEAGUES, tierOf, PLANS } from "@/lib/store";
 import { Crown } from "lucide-react";
@@ -80,7 +80,7 @@ function Inner() {
       )}
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 rounded-2xl p-3 text-center font-bold ${msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>{msg.t}</p>}
       <MyWall />
-      {!FREE_FOR_ALL && <SubscriptionCard />}
+      {(PLANS_ON || tierOf(s.sub) !== "free") && <SubscriptionCard />}
       <h2 className="mt-8 display text-[24px] text-strong">إحصائياتي</h2>
       <div className="mt-4 grid grid-cols-2 gap-3">
         {stats.map((x) => (<div key={x.l} className="card flex items-center gap-3 p-4">{x.icon}<div><p className="text-[20px] font-extrabold text-strong">{x.v}</p><p className="text-[13px] text-muted">{x.l}</p></div></div>))}
@@ -170,7 +170,7 @@ function SubscriptionCard() {
         <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${tier === "free" ? "bg-surface text-muted" : "bg-[linear-gradient(160deg,#142a80,#1f3fb5)] text-[#ffd35c]"}`}><Crown size={28} /></span>
         <div className="flex-1">
           <p className="font-extrabold text-strong">{tier === "free" ? "الخطة المجانية" : `${tier === "max" ? "Max" : "Super"}${s.sub.plan ? ` — ${PLANS[s.sub.plan].label.split("— ")[1]}` : ""}`}</p>
-          <p className="text-[13px] text-muted">{tier === "free" ? "أول وحدتين من كل مادة مجانًا." : `${s.sub.plan ? "يتجدد" : "ينتهي"} بتاريخ ${new Date(s.sub.until).toLocaleDateString("ar-IQ")}${s.sub.demo ? " · تفعيل تجريبي" : ""}`}</p>
+          <p className="text-[13px] text-muted">{tier === "free" ? "كل الدروس مفتوحة إلك." : `${s.sub.plan ? "يتجدد" : "ينتهي"} بتاريخ ${new Date(s.sub.until).toLocaleDateString("ar-IQ")}${s.sub.demo ? " · تفعيل تجريبي" : ""}`}</p>
         </div>
         {tier !== "free" && !s.sub.plan ? null : tier === "free"
           ? <Link href="/super" className="btn3d gold !min-h-10 !px-4 text-[14px]">ترقية</Link>
