@@ -7,6 +7,7 @@ import type { Branch, SubjectId } from "./subjects";
 import { bridge } from "./bridge";
 import { FREE_FOR_ALL } from "./brand";
 import { startOf } from "./engine";
+import { PLANS, type PlanId, type Tier } from "./plans";
 import { releaseFile } from "./notes";
 import type { Signals } from "./behavior";
 import type { Placement } from "./placement";
@@ -33,13 +34,7 @@ export const LEGEND_COST = 100;      // attempt a legendary unit
 export const MONTHLY_TARGET = 30;    // daily quests to finish this month's challenge
 export const MONTHLY_GEMS = 100;
 // ───── Subscriptions (DESIGN: free part → Super / Max) ─────
-export type Tier = "free" | "super" | "max";
-export type PlanId = "super_1m" | "max_1m" | "max_2m";
-export const PLANS: Record<PlanId, { tier: Tier; months: number; price: number; was?: number; label: string }> = {
-  super_1m: { tier: "super", months: 1, price: 5, label: "Super — شهر" },
-  max_1m: { tier: "max", months: 1, price: 10, label: "Max — شهر" },
-  max_2m: { tier: "max", months: 2, price: 15, was: 20, label: "Max — شهرين" },
-};
+export { PLANS, type PlanId, type Tier };   // lib/plans.ts, shared with the server
 /** Units a free student does not have. Free: the first two of every subject, and two from where the level test placed them. */
 export function unitPaid(u: { key: string; globalIndex: number }, s: Pick<State, "sub" | "placement">) {
   if (FREE_FOR_ALL || hasSuper(s.sub) || u.globalIndex < FREE_UNITS_PER_SUBJECT) return false;
@@ -47,8 +42,7 @@ export function unitPaid(u: { key: string; globalIndex: number }, s: Pick<State,
   return at === undefined || u.globalIndex < at || u.globalIndex >= at + FREE_UNITS_PER_SUBJECT;
 }
 export const FREE_UNITS_PER_SUBJECT = 2;   // free users get the first 2 units of every subject
-export const TRIAL_DAYS = 7;
-type Sub = { tier: Tier; until: number; plan: PlanId | null; trialUsed: boolean; demo: boolean };
+type Sub = { tier: Tier; until: number; plan: PlanId | null; trialUsed: boolean; demo: boolean; renews?: boolean };
 /** Effective tier right now (an expired plan falls back to free). */
 export function tierOf(sub: Sub | undefined, now = Date.now()): Tier { return sub && sub.tier !== "free" && sub.until > now ? sub.tier : "free"; }
 export const hasSuper = (sub: Sub | undefined) => tierOf(sub) !== "free";

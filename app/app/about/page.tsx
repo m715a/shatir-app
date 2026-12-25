@@ -1,6 +1,6 @@
 import Link from "@/lib/nav";
 import { Logo } from "@/components/ui";
-import { APP_NAME, APP_DESCRIPTION, SUPPORT_EMAIL } from "@/lib/brand";
+import { APP_NAME, APP_DESCRIPTION, SUPPORT_EMAIL , PLANS_ON } from "@/lib/brand";
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="mt-5 text-[18px] font-extrabold text-strong">{children}</h3>;
 const Contact = () => SUPPORT_EMAIL ? <>راسلنا على <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-info"><bdi dir="ltr">{SUPPORT_EMAIL}</bdi></a>.</> : <>عنوان التواصل ينضاف هنا قبل الإطلاق.</>;
@@ -26,6 +26,8 @@ export default function About() {
       <p>اسمك وصورتك ونقاطك تظهر للطلاب وياك بالدوري. ملزماتك وملاحظاتك ما يشوفها طالب ثاني. ما نبيع بياناتك وما نعرض إعلانات.</p>
       <H>منو يساعدنا نشغّل التطبيق</H>
       <p>البيانات والملفات محفوظة عند Supabase، والموقع يشتغل على Vercel. نستعمل Cloudflare حتى نميّز الإنسان من البرامج. من تطلب أسئلة أو شرح، نص المحاضرة والشرح اللي تكتبه والأرقام الخاصة بدراستك تنرسل لمزوّد ذكاء اصطناعي. لا ترفع ملفات بيها معلومات شخصية.</p>
+      {PLANS_ON && <><H>إذا اشتركت</H>
+      <p>الدفع يصير بصفحة Qi Card. ما نشوف رقم بطاقتك ولا نحفظه. نحفظ بس رقم العملية والمبلغ والتاريخ ونوع الاشتراك.</p></>}
       <H>إذا عمرك أقل من 18</H>
       <p>خلّي واحد من أهلك يقرا هذه الصفحة وياك ويوافق قبل ما تسوي حساب. ولي الأمر يقدر يطلب منا نمسح حساب ابنه أو بنته.</p>
       <H>المسح</H>

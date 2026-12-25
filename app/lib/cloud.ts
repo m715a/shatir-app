@@ -23,7 +23,7 @@ const setCloud = (p: Partial<ReturnType<typeof useApp.getState>["cloud"]>) => us
 type ServerState = {
   profile: Record<string, unknown> & { display_name: string; avatar: string; role: string | null; stage: string | null; branch: string | null; subject: string; daily_goal: number; streak_goal: number | null; onboarding: Record<string, string>; settings: Record<string, boolean>; plan: Record<string, unknown>; onboarded: boolean; is_admin: boolean; banned: boolean; major_id: string | null; major_name: string | null; is_anonymous: boolean; email: string | null };
   wallet: { room_packs?: number; study_day?: string | null; study_packs?: number; xp: number; gems: number; hearts: number; hearts_at: string | null; unlimited_until: string | null; xp_boost_until: string | null; streak: number; longest_streak: number; last_active_day: string | null; freezes: number; lost_streak: { value: number; day: string } | null; lessons_done: number; perfect_lessons: number; today: { day?: string; xp?: number; lessons?: number; best_combo?: number; claimed?: string[] }; monthly: { month?: string; quests?: number; done?: boolean; badges?: string[] }; legendary: string[]; league_tier: number; league_note: string | null };
-  sub: { tier: string; until: string | null; plan: string | null; trial_used: boolean; effective: "free" | "super" | "max" };
+  sub: { tier: string; until: string | null; plan: string | null; trial_used: boolean; renews?: boolean; effective: "free" | "super" | "max" };
   progress: Record<string, number>;
   week_xp: number;
   today: string;
@@ -58,7 +58,7 @@ export function applyServerState(st: ServerState) {
     tier: w.league_tier, leagueNote: leagueNoteText(w.league_note), weekXp: st.week_xp,
     progress: school,
     subjects: s.subjects.map((x) => ({ ...x, progress: uni[x.id] ?? x.progress })),
-    sub: { tier: st.sub.effective, until: ms(st.sub.until), plan: (st.sub.plan as never) ?? null, trialUsed: st.sub.trial_used, demo: false },
+    sub: { tier: st.sub.effective, until: ms(st.sub.until), plan: (st.sub.plan as never) ?? null, trialUsed: st.sub.trial_used, demo: false, renews: st.sub.renews ?? false },
     hasAccount: !p.is_anonymous,
     onboarded: p.onboarded || s.onboarded,
     profile: {

@@ -170,10 +170,10 @@ function SubscriptionCard() {
         <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${tier === "free" ? "bg-surface text-muted" : "bg-[linear-gradient(160deg,#142a80,#1f3fb5)] text-[#ffd35c]"}`}><Crown size={28} /></span>
         <div className="flex-1">
           <p className="font-extrabold text-strong">{tier === "free" ? "الخطة المجانية" : `${tier === "max" ? "Max" : "Super"}${s.sub.plan ? ` — ${PLANS[s.sub.plan].label.split("— ")[1]}` : ""}`}</p>
-          <p className="text-[13px] text-muted">{tier === "free" ? "كل الدروس مفتوحة إلك." : `${s.sub.plan ? "يتجدد" : "ينتهي"} بتاريخ ${new Date(s.sub.until).toLocaleDateString("ar-IQ")}${s.sub.demo ? " · تفعيل تجريبي" : ""}`}</p>
+          <p className="text-[13px] text-muted">{tier === "free" ? "كل الدروس مفتوحة إلك." : `${s.sub.renews ? "يتجدد" : "ينتهي"} بتاريخ ${new Date(s.sub.until).toLocaleDateString("ar-IQ")}${s.sub.demo ? " · تفعيل تجريبي" : ""}`}</p>
         </div>
-        {tier !== "free" && !s.sub.plan ? null : tier === "free"
-          ? <Link href="/super" className="btn3d gold !min-h-10 !px-4 text-[14px]">ترقية</Link>
+        {!s.sub.renews
+          ? PLANS_ON && <Link href="/super" className="btn3d gold !min-h-10 !px-4 text-[14px]">{tier === "free" ? "ترقية" : "تمديد"}</Link>
           : <button className="btn3d secondary !min-h-10 !px-4 text-[14px] !text-danger" onClick={() => { if (confirm("يتوقف التجديد، ويبقى اشتراكك شغّال لآخر يوم. تلغي؟")) s.cancelSub(); }}>إلغاء</button>}
       </div>
     </section>
