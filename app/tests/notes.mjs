@@ -1,0 +1,23 @@
+// Geometry and saving rules of the notes. Run: node --no-warnings tests/notes.mjs
+import { changes, isRtl, moved, nearStroke, strokeRect, thin, wrapText, zoomAt } from "../lib/ink.ts";
+let bad = 0; const ok = (name, c) => { console.log(c ? "PASS" : "FAIL", name); if (!c) bad++; };
+const s = (p, id = "a") => ({ id, n: 1, t: "s", k: "pen", c: "ink", w: 2, p });
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+ok("eraser touches the middle of a long line", nearStroke(s([0, 0, 100, 0]), 50, 3, 3));
+ok("eraser misses a far line", !nearStroke(s([0, 0, 100, 0]), 50, 30, 3));
+ok("a single dot can be erased", nearStroke(s([5, 5]), 6, 6, 3));
+const far = s([1e7, -1e7, 1e7 + 10, -1e7]);
+ok("writing works ten million points away", nearStroke(far, 1e7 + 5, -1e7, 2) && strokeRect(far).x0 > 9e6);
+const v = { x: 12, y: -40, z: 1 }, z = zoomAt(v, 200, 100, 2.5);
+ok("zoom keeps the point under the finger", near(v.x + 200 / v.z, z.x + 200 / z.z) && near(v.y + 100 / v.z, z.y + 100 / z.z));
+ok("zoom has limits", zoomAt(v, 0, 0, 1000).z === 8 && zoomAt(v, 0, 0, 0).z === 0.08);
+const t = thin([0, 0, 0.1, 0, 0.2, 0, 5, 0, 5.1, 0], [1, 1, 1, 1, 0.5], 1);
+ok("thinning keeps both ends and the pressure in step", t.p.join() === "0,0,5,0,5.1,0" && t.pr.length === 3);
+const a = s([0, 0], "a"), b = s([1, 1], "b"), c = s([2, 2], "c"), d = changes(new Map([["a", a], ["b", b]]), [a, c]);
+ok("only what changed is written", d.put.length === 1 && d.put[0] === c && d.del.join() === "b");
+ok("a moved item is written again", changes(new Map([["a", a]]), [moved(a, 3, 4)]).put[0].p.join() === "3,4");
+const w = wrapText("كلمة طويلة جدا هنا\nسطر", 10, (x) => x.length);
+ok("text wraps inside its box and keeps the student's lines", w.every((l) => l.length <= 10) && w.at(-1) === "سطر" && w.join(" ") === "كلمة طويلة جدا هنا سطر");
+ok("one word wider than the box is cut, nothing lost", wrapText("abcdefghij", 4, (x) => x.length).join("") === "abcdefghij");
+ok("direction follows the first letter", isRtl("1. الخلية cell") && !isRtl("2. Cell خلية"));
+console.log(bad ? `${bad} failed` : "all good"); process.exitCode = bad ? 1 : 0;

@@ -1,0 +1,10 @@
+// Builds the signed Android files into release/. Run from app/ after build-native: node scripts/build-android.mjs
+import { spawnSync } from "node:child_process"; import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs"; import { homedir } from "node:os"; import { join, resolve } from "node:path";
+const jdks = join(homedir(), ".jdks"), jdk = existsSync(jdks) && readdirSync(jdks).find((d) => d.startsWith("jdk-21"));
+if (!existsSync("android/keystore/key.properties")) throw new Error("the upload key android/keystore/ is missing: bring it back from your copy, never make a new one after the first upload");
+const env = { ...process.env, ...(jdk ? { JAVA_HOME: join(jdks, jdk) } : {}), ...(process.platform === "win32" ? { JAVA_TOOL_OPTIONS: "-Djavax.net.ssl.trustStoreType=WINDOWS-ROOT -Duser.language=en -Duser.country=US" } : {}) }; // trust what Windows trusts: some antivirus programs sign the traffic themselves; English, because an Arabic Windows writes Arabic digits into generated files
+const build = () => process.platform === "win32" ? spawnSync("cmd.exe", ["/c", resolve("android/gradlew.bat"), "--no-daemon", "--console=plain", ":app:bundleRelease", ":app:assembleRelease"], { cwd: resolve("android"), stdio: "inherit", env }) : spawnSync("./gradlew", ["--no-daemon", ":app:bundleRelease", ":app:assembleRelease"], { cwd: resolve("android"), stdio: "inherit", env });
+let r = build(); if (r.status) r = build(); // Windows sometimes holds a file for a moment; the second try only redoes the last step
+if (r.status !== 0) process.exit(r.status ?? 1);
+const v = /versionName "([^"]+)"/.exec(readFileSync("android/app/build.gradle", "utf8"))[1], c = /versionCode (\d+)/.exec(readFileSync("android/app/build.gradle", "utf8"))[1], o = "android/app/build/outputs/";
+mkdirSync("release", { recursive: true }); copyFileSync(`${o}bundle/release/app-release.aab`, `release/shatir-${v}-${c}.aab`); copyFileSync(`${o}apk/release/app-release.apk`, `release/shatir-${v}-${c}.apk`); console.log(`release/shatir-${v}-${c}.aab and .apk are ready`);

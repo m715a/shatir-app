@@ -1,0 +1,31 @@
+// Reports, blocks and the name filter, on a throw-away database. Run from app/: node --no-warnings tests/reports.mjs
+import { localDb } from "./local-db.mjs";
+import { nativePath } from "../lib/native-path.ts";
+let bad = 0; const ok = (name, c) => { console.log(c ? "PASS" : "FAIL", name); if (!c) bad++; };
+const { db, as, user } = await localDb(); const works = (p) => p.then(() => true, () => false);
+const ali = await user("ali@test.iq"), omar = await user("omar@test.iq"), boss = await user("boss@test.iq");
+const put = async (id, name) => { await db.query("update public.profiles set display_name = $2 where id = $1", [id, name]); return (await db.query("select display_name n from public.profiles where id = $1", [id])).rows[0].n; };
+for (const n of ["علي حسن", "زينب", "نيكول", "كسرى", "Essex Ali", "عيرفان", "Dickens", "طالب 2027"]) ok(`name kept: ${n}`, (await put(omar, n)) === n);
+for (const n of ["كحبة", "علي FUCK", "t.me/abc", "0770 123 4567", "٠٧٧٠١٢٣٤٥٦٧"]) ok(`name refused: ${n}`, (await put(omar, n)) === "");
+await put(omar, "عمر"); await db.query("update public.profiles set role = 'school', stage = 'prep6', branch = 'scientific' where id = any($1)", [[ali, omar]]);
+const c = (await db.query("select public.cohort_of($1) c", [ali])).rows[0].c, g = "11111111-1111-1111-1111-111111111111";
+const cols = (await db.query("select table_name t, column_name c from information_schema.columns where table_schema = 'public' and table_name like 'league_%'")).rows; const groups = cols.filter((x) => x.t === "league_groups").map((x) => x.c);
+if (groups.length) await db.query(`insert into public.league_groups (id, week_start, tier, cohort) values ($1, public.week_start(public.bg_today()), 0, $2)`, [g, c]);
+for (const [u, xp] of [[ali, 50], [omar, 90]]) await db.query("insert into public.league_members (user_id, week_start, group_id, cohort, xp) values ($1, public.week_start(public.bg_today()), $2, $3, $4)", [u, g, c, xp]);
+const see = async (who, fn) => (await as(who, `select public.${fn}() r`))[0].r.rows.find((x) => x.id === omar);
+ok("the league says who is who", (await see(ali, "get_league"))?.name === "عمر" && (await see(ali, "get_cohort_board"))?.name === "عمر");
+await as(ali, "select public.block_student($1)", [omar]);
+for (const fn of ["get_league", "get_cohort_board"]) { const r = await see(ali, fn); ok(`${fn}: a blocked student has no name or photo`, r.blocked && r.name === "طالب محظور" && r.avatar === "" && r.xp === 90); }
+ok("only for the one who blocked", (await see(omar, "get_league")).name === "عمر"); await as(ali, "select public.block_student($1, false)", [omar]); ok("and it can be undone", (await see(ali, "get_league")).name === "عمر");
+ok("nobody blocks or reports themselves", !(await works(as(ali, "select public.block_student($1)", [ali]))) && !(await works(as(ali, "select public.report_content('student', $1)", [ali]))));
+await as(ali, "select public.report_content('student', $1, 'صورة')", [omar]); await as(ali, "select public.report_content('ai', null, 'سؤال غلط')");
+ok("students cannot read reports or blocks", !(await works(as(ali, "select * from public.reports"))) && !(await works(as(ali, "select * from public.blocks"))) && !(await works(as(ali, "select public.admin_reports()"))) && !(await works(as(ali, "select public.admin_handle_report(1, 'ban')"))));
+ok("visitors without a session cannot report", !(await works(as(null, "select public.report_content('ai')"))));
+await db.query("update public.profiles set is_admin = true where id = $1", [boss]); const list = async () => (await as(boss, "select public.admin_reports() r"))[0].r;
+ok("the owner sees both", (await list()).length === 2); const rs = await list(), st = rs.find((x) => x.kind === "student"), ai = rs.find((x) => x.kind === "ai");
+await as(boss, "select public.admin_handle_report($1, 'clean')", [st.id]); ok("cleaning removes the name", (await see(ali, "get_league")).name === "طالب"); await as(boss, "select public.admin_handle_report($1, 'done')", [ai.id]); ok("and closes the report", (await list()).length === 0);
+await as(ali, "select public.report_content('student', $1)", [omar]); await as(boss, "select public.admin_handle_report($1, 'ban')", [(await list())[0].id]); ok("banning takes the student off the board", !(await see(ali, "get_league")));
+for (let i = 0; i < 27; i++) await as(ali, "select public.report_content('ai')"); ok("at most 30 reports a day", !(await works(as(ali, "select public.report_content('ai')"))));
+await db.query("delete from auth.users where id = $1", [ali]); ok("deleting an account keeps the report but not the person", (await db.query("select count(*)::int n from public.reports where reporter is null")).rows[0].n > 0);
+for (const [a, b] of [["/learn", "/learn"], ["/lesson/p-1?calm=1", "/lesson/x?id=p-1&calm=1"], ["/notes/file-9", "/notes/x?id=file-9"], ["/notes", "/notes"], ["/lesson/x?id=a", "/lesson/x?id=a"], ["/uni/mcq?tab=add", "/uni/mcq?tab=add"]]) ok(`phone address ${a}`, nativePath(a) === b);
+console.log(bad ? `${bad} failed` : "all good"); process.exit(bad ? 1 : 0);

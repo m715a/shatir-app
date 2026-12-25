@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "haraka", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "app", "run", "dev", "--", "-p", "3123"], "port": 3123 },
+    { "name": "phone-files", "runtimeExecutable": "node", "runtimeArgs": ["app/tests/native-server.mjs"], "port": 3130 }
+  ]
+}
