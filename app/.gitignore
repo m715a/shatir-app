@@ -48,3 +48,4 @@ next-env.d.ts
 /.next-app/
 /android/keystore/
 /release/
+/phone-shots/

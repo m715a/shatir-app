@@ -1,0 +1,58 @@
+# Opens both phone apps on test phones and walks through them (Actions → Phone test → Run workflow). Pictures are kept with the run.
+# The student server is replaced by an address that does not answer: no test account is made, and it shows that the apps work without internet.
+name: Phone test
+on: workflow_dispatch
+permissions: { contents: read }
+defaults: { run: { working-directory: app } }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: sed -i 's#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9#' native.env && node scripts/build-native.mjs
+      - name: Release build (shrunk like the store's), with a throwaway key and web debugging
+        run: |
+          node -e 'const f="android/app/src/main/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android={...c.android,webContentsDebuggingEnabled:true};fs.writeFileSync(f,JSON.stringify(c))'
+          mkdir -p android/keystore && keytool -genkeypair -keystore android/keystore/t.jks -alias t -storepass testtest -keypass testtest -keyalg RSA -validity 30 -dname CN=test
+          printf 'file=t.jks\npassword=testtest\nalias=t\n' > android/keystore/key.properties
+          cd android && sh ./gradlew --no-daemon --console=plain :app:assembleRelease
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: app
+          script: adb install android/app/build/outputs/apk/release/app-release.apk && node tests/android-device.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: app/phone-shots }
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+      - run: sed -i '' 's#^NEXT_PUBLIC_SUPABASE_URL=.*#NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9#' native.env && node scripts/build-native.mjs
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Walk through the app
+        run: |
+          mkdir -p phone-shots; APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/App.app); node tests/ios-driver.mjs "$APP"
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;console.log(Object.values(d).flat().find(x=>/^iPhone/.test(x.name)).udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch --console-pty "$ID" iq.shatir.app > phone-shots/ios-log.txt 2>&1 &
+          for i in $(seq 1 60); do sleep 2; N=$(grep -c "SHATIR ok" phone-shots/ios-log.txt || true); [ -f "phone-shots/ios-$N.png" ] || { sleep 1; xcrun simctl io "$ID" screenshot "phone-shots/ios-$N.png"; }; grep -qE "SHATIR (done|FAILED)" phone-shots/ios-log.txt && break; done
+          xcrun simctl io "$ID" screenshot phone-shots/ios-last.png; grep SHATIR phone-shots/ios-log.txt; grep -q "SHATIR done" phone-shots/ios-log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: app/phone-shots }
